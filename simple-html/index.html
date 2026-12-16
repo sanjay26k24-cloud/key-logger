@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Timer & </title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card-bg: #1e293b;
+            --text: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent: #38bdf8;
+            --accent-hover: #0284c7;
+            --success: #22c55e;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --border: #334155;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background: radial-gradient(circle at top, #1e293b 0%, var(--bg) 70%);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+        }
+
+        .container {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 2rem;
+            width: 100%;
+            max-width: 440px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            text-align: center;
+        }
+
+        .tabs {
+            display: flex;
+            background: var(--bg);
+            padding: 0.35rem;
+            border-radius: 12px;
+            margin-bottom: 1.75rem;
+            border: 1px solid var(--border);
+        }
+
+        .tab-btn {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            padding: 0.6rem 1rem;
+            border-radius: 9px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .tab-btn.active {
+            background: var(--card-bg);
+            color: var(--accent);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+        }
+
+        /* Circular Progress & Time Display */
+        .ring-container {
+            position: relative;
+            width: 250px;
+            height: 250px;
+            margin: 0 auto 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .progress-ring {
+            position: absolute;
+            top: 0;
+            left: 0;
+            transform: rotate(-90deg);
+        }
+
+        .progress-ring__bg {
+            fill: transparent;
+            stroke: var(--border);
+            stroke-width: 8;
+        }
+
+        .progress-ring__circle {
+            fill: transparent;
+            stroke: var(--accent);
+            stroke-width: 8;
+            stroke-linecap: round;
+            stroke-dasharray: 716.28;
+            stroke-dashoffset: 0;
+            transition: stroke-dashoffset 0.25s linear, stroke 0.3s ease;
+        }
+
+        .time-display {
+            position: relative;
+            z-index: 2;
+            font-size: 3rem;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 1px;
+        }
+
+        .time-display .ms {
+            font-size: 1.5rem;
+            color: var(--text-muted);
+        }
+
+        .status-label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-top: 0.35rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+        }
+
+        /* Preset Buttons */
+        .presets {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            justify-content: center;
+            margin-bottom: 1.25rem;
+        }
+
+        .preset-btn {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            padding: 0.45rem 0.8rem;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .preset-btn:hover {
+            border-color: var(--accent);
+            color: var(--text);
+        }
+
+        /* Custom Time Inputs */
+        .time-inputs {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .input-group label {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            margin-bottom: 0.25rem;
+            text-transform: uppercase;
+        }
+
+        .time-inputs input {
+            width: 68px;
+            padding: 0.5rem;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text);
+            font-size: 1.1rem;
+            font-weight: 600;
+            text-align: center;
+            outline: none;
+        }
+
+        .time-inputs input:focus {
+            border-color: var(--accent);
+        }
+
+        /* Main Controls */
+        .controls {
+            display: flex;
+            gap: 0.75rem;
+            justify-content: center;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 0.85rem 1.2rem;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.1s, opacity 0.2s, background 0.2s;
+        }
+
+        .btn:active {
+            transform: scale(0.97);
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: #0f172a;
+        }
+
+        .btn-primary:hover {
+            background: #7dd3fc;
+        }
+
+        .btn-warning {
+            background: var(--warning);
+            color: #0f172a;
+        }
+
+        .btn-secondary {
+            background: var(--bg);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--text-muted);
+        }
+
+        /* Stopwatch Laps */
+        .laps {
+            margin-top: 1.25rem;
+            max-height: 150px;
+            overflow-y: auto;
+            text-align: left;
+            border-top: 1px solid var(--border);
+            padding-top: 0.75rem;
+        }
+
+        .lap-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.4rem 0.5rem;
+            font-size: 0.9rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .lap-item span:first-child {
+            color: var(--text-muted);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        @keyframes pulse-alert {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.6); }
+            50% { box-shadow: 0 0 0 18px rgba(239, 68, 68, 0); }
+        }
+
+        .finished-alert {
+            animation: pulse-alert 1.2s infinite;
+            border-color: var(--danger);
+        }
+
+        .shortcut-hint {
+            margin-top: 1.25rem;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container" id="appCard">
+        <!-- Mode Switcher -->
+        <div class="tabs">
+            <button class="tab-btn active" id="tabTimer" onclick="switchMode('timer')">Timer</button>
+            <button class="tab-btn" id="tabStopwatch" onclick="switchMode('stopwatch')">Stopwatch</button>
+        </div>
+
+        <!-- Circular Progress Display -->
+        <div class="ring-container">
+            <svg class="progress-ring" width="250" height="250">
+                <circle class="progress-ring__bg" cx="125" cy="125" r="114"></circle>
+                <circle class="progress-ring__circle" id="progressCircle" cx="125" cy="125" r="114"></circle>
+            </svg>
+            <div>
+                <div class="time-display" id="timeDisplay">05:00</div>
+                <div class="status-label" id="statusLabel">Ready</div>
+            </div>
+        </div>
+
+        <!-- TIMER CONTROLS -->
+        <div id="timerSection">
+            <div class="presets">
+                <button class="preset-btn" onclick="setPreset(60)">1m</button>
+                <button class="preset-btn" onclick="setPreset(300)">5m</button>
+                <button class="preset-btn" onclick="setPreset(600)">10m</button>
+                <button class="preset-btn" onclick="setPreset(1500)">25m</button>
+                <button class="preset-btn" onclick="addMinute()">+1m</button>
+            </div>
+
+            <div class="time-inputs" id="customInputs">
+                <div class="input-group">
+                    <label for="hrsInput">Hours</label>
+                    <input type="number" id="hrsInput" min="0" max="99" value="0" onchange="syncFromInputs()">
+                </div>
+                <div class="input-group">
+                    <label for="minInput">Minutes</label>
+                    <input type="number" id="minInput" min="0" max="59" value="5" onchange="syncFromInputs()">
+                </div>
+                <div class="input-group">
+                    <label for="secInput">Seconds</label>
+                    <input type="number" id="secInput" min="0" max="59" value="0" onchange="syncFromInputs()">
+                </div>
+            </div>
+
+            <div class="controls">
+                <button class="btn btn-primary" id="timerStartBtn" onclick="toggleTimer()">Start</button>
+                <button class="btn btn-secondary" onclick="resetTimer()">Reset</button>
+            </div>
+        </div>
+
+        <!-- STOPWATCH CONTROLS -->
+        <div id="stopwatchSection" class="hidden">
+            <div class="controls">
+                <button class="btn btn-primary" id="swStartBtn" onclick="toggleStopwatch()">Start</button>
+                <button class="btn btn-secondary" id="swLapBtn" onclick="recordLap()" disabled>Lap</button>
+                <button class="btn btn-secondary" onclick="resetStopwatch()">Reset</button>
+            </div>
+            <div class="laps hidden" id="lapsContainer"></div>
+        </div>
+
+        <div class="shortcut-hint">Tip: Press <strong>Space</strong> to Start/Pause, <strong>R</strong> to Reset</div>
+    </div>
+
+    <script>
+        const CIRCUMFERENCE = 2 * Math.PI * 114; // ~716.28
+        const progressCircle = document.getElementById('progressCircle');
+        const timeDisplay = document.getElementById('timeDisplay');
+        const statusLabel = document.getElementById('statusLabel');
+        const appCard = document.getElementById('appCard');
+
+        let mode = 'timer'; // 'timer' | 'stopwatch'
+
+        // Timer state
+        let totalSeconds = 300;
+        let remainingSeconds = 300;
+        let timerInterval = null;
+        let isTimerRunning = false;
+
+        // Stopwatch state
+        let swElapsedMs = 0;
+        let swStartTime = 0;
+        let swInterval = null;
+        let isSwRunning = false;
+        let laps = [];
+
+        function setProgress(fraction) {
+            const clamped = Math.max(0, Math.min(1, fraction));
+            const offset = CIRCUMFERENCE * (1 - clamped);
+            progressCircle.style.strokeDashoffset = offset;
+        }
+
+        function formatTimer(sec) {
+            const hrs = Math.floor(sec / 3600);
+            const mins = Math.floor((sec % 3600) / 60);
+            const secs = sec % 60;
+            const mStr = String(mins).padStart(2, '0');
+            const sStr = String(secs).padStart(2, '0');
+            if (hrs > 0) {
+                return `${String(hrs).padStart(2, '0')}:${mStr}:${sStr}`;
+            }
+            return `${mStr}:${sStr}`;
+        }
+
+        function formatStopwatch(ms) {
+            const totalSec = Math.floor(ms / 1000);
+            const mins = Math.floor(totalSec / 60);
+            const secs = totalSec % 60;
+            const centis = Math.floor((ms % 1000) / 10);
+            return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}<span class="ms">.${String(centis).padStart(2, '0')}</span>`;
+        }
+
+        function updateTimerUI() {
+            const formatted = formatTimer(remainingSeconds);
+            timeDisplay.textContent = formatted;
+            document.title = isTimerRunning ? `(${formatted}) Timer` : 'Timer & Stopwatch';
+            const fraction = totalSeconds > 0 ? remainingSeconds / totalSeconds : 0;
+            setProgress(fraction);
+        }
+
+        function syncFromInputs() {
+            if (isTimerRunning) return;
+            const h = Math.max(0, parseInt(document.getElementById('hrsInput').value) || 0);
+            const m = Math.max(0, parseInt(document.getElementById('minInput').value) || 0);
+            const s = Math.max(0, parseInt(document.getElementById('secInput').value) || 0);
+            totalSeconds = h * 3600 + m * 60 + s;
+            remainingSeconds = totalSeconds;
+            appCard.classList.remove('finished-alert');
+            statusLabel.textContent = 'Ready';
+            updateTimerUI();
+        }
+
+        function syncInputsFromTotal(sec) {
+            document.getElementById('hrsInput').value = Math.floor(sec / 3600);
+            document.getElementById('minInput').value = Math.floor((sec % 3600) / 60);
+            document.getElementById('secInput').value = sec % 60;
+        }
+
+        function setPreset(seconds) {
+            pauseTimer();
+            totalSeconds = seconds;
+            remainingSeconds = seconds;
+            syncInputsFromTotal(seconds);
+            appCard.classList.remove('finished-alert');
+            statusLabel.textContent = 'Ready';
+            progressCircle.style.stroke = 'var(--accent)';
+            updateTimerUI();
+        }
+
+        function addMinute() {
+            totalSeconds += 60;
+            remainingSeconds += 60;
+            if (!isTimerRunning) {
+                syncInputsFromTotal(totalSeconds);
+            }
+            appCard.classList.remove('finished-alert');
+            updateTimerUI();
+        }
+
+        function toggleTimer() {
+            if (isTimerRunning) {
+                pauseTimer();
+            } else {
+                startTimer();
+            }
+        }
+
+        function startTimer() {
+            if (remainingSeconds <= 0) {
+                syncFromInputs();
+                if (remainingSeconds <= 0) return;
+            }
+            appCard.classList.remove('finished-alert');
+            isTimerRunning = true;
+            statusLabel.textContent = 'Running';
+            progressCircle.style.stroke = 'var(--accent)';
+            const btn = document.getElementById('timerStartBtn');
+            btn.textContent = 'Pause';
+            btn.className = 'btn btn-warning';
+
+            timerInterval = setInterval(() => {
+                remainingSeconds--;
+                updateTimerUI();
+                if (remainingSeconds <= 0) {
+                    finishTimer();
+                }
+            }, 1000);
+        }
+
+        function pauseTimer() {
+            isTimerRunning = false;
+            clearInterval(timerInterval);
+            if (remainingSeconds > 0) {
+                statusLabel.textContent = 'Paused';
+            }
+            const btn = document.getElementById('timerStartBtn');
+            btn.textContent = 'Start';
+            btn.className = 'btn btn-primary';
+            document.title = 'Timer & Stopwatch';
+        }
+
+        function resetTimer() {
+            pauseTimer();
+            appCard.classList.remove('finished-alert');
+            syncFromInputs();
+            progressCircle.style.stroke = 'var(--accent)';
+            statusLabel.textContent = 'Ready';
+            updateTimerUI();
+        }
+
+        function finishTimer() {
+            pauseTimer();
+            statusLabel.textContent = "Time's Up!";
+            progressCircle.style.stroke = 'var(--danger)';
+            appCard.classList.add('finished-alert');
+            playAlarm();
+        }
+
+        // Web Audio API Beep Alarm
+        function playAlarm() {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const notes = [523.25, 659.25, 783.99, 1046.5];
+                notes.forEach((freq, idx) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.value = freq;
+                    gain.gain.setValueAtTime(0.2, ctx.currentTime + idx * 0.18);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.18 + 0.35);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(ctx.currentTime + idx * 0.18);
+                    osc.stop(ctx.currentTime + idx * 0.18 + 0.35);
+                });
+            } catch (e) {
+                // AudioContext blocked or unsupported
+            }
+        }
+
+        // Stopwatch Functions
+        function toggleStopwatch() {
+            if (isSwRunning) {
+                pauseStopwatch();
+            } else {
+                startStopwatch();
+            }
+        }
+
+        function startStopwatch() {
+            isSwRunning = true;
+            swStartTime = performance.now() - swElapsedMs;
+            statusLabel.textContent = 'Running';
+            const btn = document.getElementById('swStartBtn');
+            btn.textContent = 'Pause';
+            btn.className = 'btn btn-warning';
+            document.getElementById('swLapBtn').disabled = false;
+
+            swInterval = setInterval(() => {
+                swElapsedMs = performance.now() - swStartTime;
+                timeDisplay.innerHTML = formatStopwatch(swElapsedMs);
+                setProgress((swElapsedMs % 60000) / 60000);
+            }, 30);
+        }
+
+        function pauseStopwatch() {
+            isSwRunning = false;
+            clearInterval(swInterval);
+            statusLabel.textContent = 'Paused';
+            const btn = document.getElementById('swStartBtn');
+            btn.textContent = 'Start';
+            btn.className = 'btn btn-primary';
+        }
+
+        function resetStopwatch() {
+            pauseStopwatch();
+            swElapsedMs = 0;
+            laps = [];
+            timeDisplay.innerHTML = formatStopwatch(0);
+            statusLabel.textContent = 'Ready';
+            setProgress(1);
+            document.getElementById('swLapBtn').disabled = true;
+            const lapsContainer = document.getElementById('lapsContainer');
+            lapsContainer.innerHTML = '';
+            lapsContainer.classList.add('hidden');
+        }
+
+        function recordLap() {
+            if (!isSwRunning) return;
+            laps.unshift(swElapsedMs);
+            const lapsContainer = document.getElementById('lapsContainer');
+            lapsContainer.classList.remove('hidden');
+            lapsContainer.innerHTML = laps
+                .map((t, i) => `<div class="lap-item"><span>Lap ${laps.length - i}</span><span>${formatStopwatch(t)}</span></div>`)
+                .join('');
+        }
+
+        // Mode Switching
+        function switchMode(newMode) {
+            mode = newMode;
+            appCard.classList.remove('finished-alert');
+            document.getElementById('tabTimer').classList.toggle('active', mode === 'timer');
+            document.getElementById('tabStopwatch').classList.toggle('active', mode === 'stopwatch');
+            document.getElementById('timerSection').classList.toggle('hidden', mode !== 'timer');
+            document.getElementById('stopwatchSection').classList.toggle('hidden', mode !== 'stopwatch');
+
+            if (mode === 'timer') {
+                pauseStopwatch();
+                progressCircle.style.stroke = 'var(--accent)';
+                statusLabel.textContent = isTimerRunning ? 'Running' : 'Ready';
+                updateTimerUI();
+            } else {
+                pauseTimer();
+                progressCircle.style.stroke = 'var(--accent)';
+                statusLabel.textContent = swElapsedMs > 0 ? 'Paused' : 'Ready';
+                timeDisplay.innerHTML = formatStopwatch(swElapsedMs);
+                setProgress(swElapsedMs > 0 ? (swElapsedMs % 60000) / 60000 : 1);
+            }
+        }
+
+        // Keyboard Shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.target.tagName === 'INPUT') return;
+            if (e.code === 'Space') {
+                e.preventDefault();
+                mode === 'timer' ? toggleTimer() : toggleStopwatch();
+            } else if (e.key.toLowerCase() === 'r') {
+                mode === 'timer' ? resetTimer() : resetStopwatch();
+            }
+        });
+
+        // Initial render
+        updateTimerUI();
+    </script>
+</body>
+</html>
+
+</html>
