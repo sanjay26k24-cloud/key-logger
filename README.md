@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Project setup notes
 
 This guide describes the project layout, environment troubleshooting, agent setup, and a changelog format. It intentionally does not provide instructions for installing or running software that captures keystrokes across the system.
@@ -50,3 +51,6 @@ Keep entries brief and factual. Add a dated version heading when preparing a rel
 ## Platform-specific note
 
 The Windows and Linux folders contain keylogger source. Because system-wide key capture can expose passwords and private information, this guide does not include commands for running those files. For keyboard-input learning, use a visible application that reads only from its own text field.
+=======
+# test-keylogger
+>>>>>>> 9081a25c88beb531d6638a5620945aafba6758e7
